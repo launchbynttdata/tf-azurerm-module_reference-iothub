@@ -51,44 +51,106 @@ module "iothub" {
   event_hub_partition_count     = var.event_hub_partition_count
   event_hub_retention_in_days   = var.event_hub_retention_in_days
   public_network_access_enabled = var.public_network_access_enabled
-  endpoints = merge(
-    var.generate_eventhub_endpoints_from_eventhubs ? {
-      for key, eventhub in var.eventhubs : key => eventhub.authentication_type == "identityBased" ? {
-        type                = eventhub.endpoint_type
-        authentication_type = "identityBased"
-        endpoint_uri        = "sb://${module.eventhub_namespace[0].namespace_name}.servicebus.windows.net/"
-        entity_path         = key
-        } : {
-        type              = eventhub.endpoint_type
-        connection_string = module.eventhub_auth_rules[key].auth_rule_primary_connection_string
-      }
-      if eventhub.endpoint_type != null
-    } : {},
-    var.endpoints
-  )
+  # Inline endpoints/routes (default behaviour). Left empty when use_standalone_eventhub_endpoints = true.
+  endpoints = {
+    for endpoint_name, endpoint in merge(
+      var.generate_eventhub_endpoints_from_eventhubs ? {
+        for key, eventhub in var.eventhubs : key => eventhub.authentication_type == "identityBased" ? {
+          type                = eventhub.endpoint_type
+          authentication_type = "identityBased"
+          endpoint_uri        = "sb://${module.eventhub_namespace[0].namespace_name}.servicebus.windows.net/"
+          entity_path         = key
+          } : {
+          type              = eventhub.endpoint_type
+          connection_string = module.eventhub_auth_rules[key].auth_rule_primary_connection_string
+        }
+        if eventhub.endpoint_type != null
+      } : {},
+      var.endpoints
+    ) : endpoint_name => endpoint if !var.use_standalone_eventhub_endpoints
+  }
   fallback_route   = var.fallback_route
   file_uploads     = var.file_uploads
   identity         = var.identity
   network_rule_set = var.network_rule_set
-  routes = merge(
-    var.generate_eventhub_routes_from_eventhubs ? {
-      for key, eventhub in var.eventhubs : key => {
-        endpoint_names = [key]
-        source         = eventhub.route.source
-        condition      = eventhub.route.condition
-        enabled        = eventhub.route.enabled
-      }
-      if eventhub.route != null
-    } : {},
-    var.routes
-  )
-  enrichments     = var.enrichments
-  cloud_to_device = var.cloud_to_device
-  consumer_groups = var.consumer_groups
-  min_tls_version = var.min_tls_version
+  routes           = { for key, route in local.iothub_routes : key => route if !var.use_standalone_eventhub_endpoints }
+  enrichments      = var.enrichments
+  cloud_to_device  = var.cloud_to_device
+  consumer_groups  = var.consumer_groups
+  min_tls_version  = var.min_tls_version
 
   tags       = merge(local.tags, { resource_name = module.resource_names["iothub"].standard })
   depends_on = [module.resource_group, module.eventhub, module.eventhub_auth_rules]
+}
+
+# Fails fast if the standalone endpoint mode is combined with unsupported inputs.
+resource "terraform_data" "validate_standalone_eventhub_endpoints" {
+  count = var.use_standalone_eventhub_endpoints ? 1 : 0
+
+  lifecycle {
+    precondition {
+      condition     = length(var.endpoints) == 0
+      error_message = "use_standalone_eventhub_endpoints = true cannot be combined with var.endpoints (inline endpoints). Move the endpoint into var.eventhubs or disable standalone mode."
+    }
+    precondition {
+      condition     = alltrue([for eventhub in values(local.generated_eventhub_endpoints) : eventhub.endpoint_type == "AzureIotHub.EventHub"])
+      error_message = "use_standalone_eventhub_endpoints = true only supports eventhubs with endpoint_type = \"AzureIotHub.EventHub\"."
+    }
+    precondition {
+      condition = (
+        length(local.identity_based_eventhub_endpoints) == 0 ||
+        (var.grant_iothub_eventhub_data_sender_role && contains(
+          ["SystemAssigned", "SystemAssigned, UserAssigned"], var.identity.identity_type
+        ))
+      )
+      error_message = "Identity-based standalone Event Hub endpoints require the IoT Hub system-assigned identity and grant_iothub_eventhub_data_sender_role = true."
+    }
+  }
+}
+
+# The IoT Hub and its Event Hubs Data Sender role are composed above. Wait for RBAC propagation
+# before creating identity-based endpoint resources through their dedicated primitives.
+resource "time_sleep" "eventhub_role_propagation" {
+  count = var.use_standalone_eventhub_endpoints && length(local.identity_based_eventhub_endpoints) > 0 ? 1 : 0
+
+  create_duration = var.eventhub_role_propagation_wait
+
+  depends_on = [module.iothub_eventhub_data_sender]
+}
+
+module "iothub_endpoint_eventhub" {
+  source  = "terraform.registry.launch.nttdata.com/module_primitive/iothub_endpoint_eventhub/azurerm"
+  version = "~> 0.1.6"
+
+  for_each = var.use_standalone_eventhub_endpoints ? local.generated_eventhub_endpoints : {}
+
+  name                = each.key
+  resource_group_name = coalesce(var.resource_group_name, module.resource_names["resource_group"].standard)
+  iothub_id           = module.iothub.id
+  authentication_type = each.value.authentication_type
+  identity_id         = null
+  endpoint_uri        = each.value.authentication_type == "identityBased" ? "sb://${module.eventhub_namespace[0].namespace_name}.servicebus.windows.net/" : null
+  entity_path         = each.value.authentication_type == "identityBased" ? each.key : null
+  connection_string   = each.value.authentication_type == "keyBased" ? module.eventhub_auth_rules[each.key].auth_rule_primary_connection_string : null
+
+  depends_on = [time_sleep.eventhub_role_propagation]
+}
+
+module "iothub_route" {
+  source  = "terraform.registry.launch.nttdata.com/module_primitive/iothub_route/azurerm"
+  version = "~> 0.2.6"
+
+  for_each = var.use_standalone_eventhub_endpoints ? local.iothub_routes : {}
+
+  name                = each.key
+  resource_group_name = coalesce(var.resource_group_name, module.resource_names["resource_group"].standard)
+  iothub_name         = module.iothub.name
+  route_source        = each.value.source
+  condition           = each.value.condition
+  endpoint_names      = each.value.endpoint_names
+  enabled             = each.value.enabled
+
+  depends_on = [module.iothub_endpoint_eventhub]
 }
 
 # NOTE: When using identityBased endpoint routing (var.eventhubs[*].authentication_type = "identityBased"),

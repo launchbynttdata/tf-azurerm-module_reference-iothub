@@ -1,4 +1,4 @@
-# empty
+use_identity_based_eventhub_routing              = true
 min_tls_version                                  = "1.2"
 public_network_access_enabled                    = true
 eventhub_namespace_public_network_access_enabled = true
