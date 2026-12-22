@@ -3,6 +3,7 @@ package common
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -58,6 +59,9 @@ func TestIothub(t *testing.T, ctx types.TestContext) {
 	})
 
 	t.Run("CheckIdentityBasedEventHubEndpointAndRoute", func(t *testing.T) {
+		if filepath.Base(ctx.TerratestTerraformOptions().TerraformDir) != "complete" {
+			t.Skip("identity-based Event Hub routing is configured only in the complete example")
+		}
 		iothubName := terraform.Output(t, ctx.TerratestTerraformOptions(), "iothub_name")
 		res, err := iothubClientFactory.NewResourceClient().Get(context.Background(), resourceGroupName, iothubName, nil)
 		require.NoError(t, err)

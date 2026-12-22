@@ -5,6 +5,10 @@ on:
     types: [ opened, reopened, synchronize, ready_for_review ]
     branches: [ main ]
 
+concurrency:
+  group: iothub-terraform-check-${{ github.repository }}
+  cancel-in-progress: false
+
 jobs:
   check:
     name: "Reusable Workflow"
