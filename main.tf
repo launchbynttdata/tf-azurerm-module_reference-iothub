@@ -120,7 +120,7 @@ resource "time_sleep" "eventhub_role_propagation" {
 
 module "iothub_endpoint_eventhub" {
   source  = "terraform.registry.launch.nttdata.com/module_primitive/iothub_endpoint_eventhub/azurerm"
-  version = "~> 0.1.6"
+  version = "~> 1.0.0"
 
   for_each = var.use_standalone_eventhub_endpoints ? local.generated_eventhub_endpoints : {}
 
@@ -138,7 +138,7 @@ module "iothub_endpoint_eventhub" {
 
 module "iothub_route" {
   source  = "terraform.registry.launch.nttdata.com/module_primitive/iothub_route/azurerm"
-  version = "~> 0.2.6"
+  version = "~> 1.0.0"
 
   for_each = var.use_standalone_eventhub_endpoints ? local.iothub_routes : {}
 

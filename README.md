@@ -61,10 +61,10 @@ Authenticate to Azure and set `ARM_SUBSCRIPTION_ID` before running cloud-backed 
 | <a name="module_eventhub_namespace_private_endpoint"></a> [eventhub\_namespace\_private\_endpoint](#module\_eventhub\_namespace\_private\_endpoint) | terraform.registry.launch.nttdata.com/module_primitive/private_endpoint/azurerm | ~> 1.0 |
 | <a name="module_iothub"></a> [iothub](#module\_iothub) | terraform.registry.launch.nttdata.com/module_primitive/iothub/azurerm | ~> 2.1 |
 | <a name="module_iothub_dps"></a> [iothub\_dps](#module\_iothub\_dps) | terraform.registry.launch.nttdata.com/module_primitive/iothub_dps/azurerm | ~> 1.0 |
-| <a name="module_iothub_endpoint_eventhub"></a> [iothub\_endpoint\_eventhub](#module\_iothub\_endpoint\_eventhub) | terraform.registry.launch.nttdata.com/module_primitive/iothub_endpoint_eventhub/azurerm | ~> 0.1.6 |
+| <a name="module_iothub_endpoint_eventhub"></a> [iothub\_endpoint\_eventhub](#module\_iothub\_endpoint\_eventhub) | terraform.registry.launch.nttdata.com/module_primitive/iothub_endpoint_eventhub/azurerm | ~> 1.0.0 |
 | <a name="module_iothub_eventhub_data_sender"></a> [iothub\_eventhub\_data\_sender](#module\_iothub\_eventhub\_data\_sender) | terraform.registry.launch.nttdata.com/module_primitive/role_assignment/azurerm | ~> 1.0 |
 | <a name="module_iothub_private_endpoint"></a> [iothub\_private\_endpoint](#module\_iothub\_private\_endpoint) | terraform.registry.launch.nttdata.com/module_primitive/private_endpoint/azurerm | ~> 1.0 |
-| <a name="module_iothub_route"></a> [iothub\_route](#module\_iothub\_route) | terraform.registry.launch.nttdata.com/module_primitive/iothub_route/azurerm | ~> 0.2.6 |
+| <a name="module_iothub_route"></a> [iothub\_route](#module\_iothub\_route) | terraform.registry.launch.nttdata.com/module_primitive/iothub_route/azurerm | ~> 1.0.0 |
 | <a name="module_log_analytics_workspace"></a> [log\_analytics\_workspace](#module\_log\_analytics\_workspace) | terraform.registry.launch.nttdata.com/module_primitive/log_analytics_workspace/azurerm | ~> 1.0 |
 | <a name="module_monitor_action_group"></a> [monitor\_action\_group](#module\_monitor\_action\_group) | terraform.registry.launch.nttdata.com/module_primitive/monitor_action_group/azurerm | ~> 1.0.0 |
 | <a name="module_monitor_metric_alert"></a> [monitor\_metric\_alert](#module\_monitor\_metric\_alert) | terraform.registry.launch.nttdata.com/module_primitive/monitor_metric_alert/azurerm | ~> 2.0 |
