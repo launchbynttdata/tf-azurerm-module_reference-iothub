@@ -25,6 +25,11 @@ output "iothub_name" {
   value       = module.iothub.iothub_name
 }
 
+output "eventhub_namespace_name" {
+  description = "The Event Hubs namespace used by the IoT Hub custom endpoint."
+  value       = module.iothub.eventhub_namespace_name
+}
+
 output "iothub_dps_id" {
   description = "The IoT Hub Device Provisioning Service Id."
   value       = module.iothub.iothub_dps_id
