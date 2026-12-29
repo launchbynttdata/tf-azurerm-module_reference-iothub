@@ -364,6 +364,25 @@ variable "grant_iothub_eventhub_data_sender_role" {
   default     = false
 }
 
+variable "use_standalone_eventhub_endpoints" {
+  description = <<EOF
+  (Optional) When true, the Event Hub custom endpoints and routes are created as standalone IoT Hub resources
+  (azurerm_iothub_endpoint_eventhub / azurerm_iothub_route) instead of inline blocks on the IoT Hub. This lets Terraform order the
+  resources as: IoT Hub (identity) -> "Event Hubs Data Sender" role -> propagation wait -> endpoints -> routes, so identity-based
+  endpoints can be created in a single apply without a 401. Requires `var.endpoints` to be empty and all `eventhubs` endpoints
+  to be of type AzureIotHub.EventHub. NOTE: switching an existing IoT Hub from inline to standalone requires importing the existing
+  endpoints and routes into state first. Defaults to false.
+  EOF
+  type        = bool
+  default     = false
+}
+
+variable "eventhub_role_propagation_wait" {
+  description = "(Optional) How long to wait after creating the IoT Hub Event Hubs Data Sender role assignment before creating identity-based endpoints (only used when `use_standalone_eventhub_endpoints` is true). Azure RBAC can take up to ~5 minutes to propagate. Defaults to 300s."
+  type        = string
+  default     = "300s"
+}
+
 variable "eventhub_data_sender_scope" {
   description = "(Optional) Scope for the Event Hubs Data Sender role assignment. If not provided, defaults to Event Hub namespace ID. Should be Event Hub namespace ID or specific Event Hub ID."
   type        = string

@@ -3,6 +3,7 @@ package common
 import (
 	"context"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -16,6 +17,7 @@ import (
 	"github.com/gruntwork-io/terratest/modules/terraform"
 	"github.com/launchbynttdata/lcaf-component-terratest/types"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestIothub(t *testing.T, ctx types.TestContext) {
@@ -54,6 +56,50 @@ func TestIothub(t *testing.T, ctx types.TestContext) {
 		}
 
 		assert.Equal(t, strings.ToLower(iothubId), strings.ToLower(*res.ID), "IoT Hub Id's do not match.")
+	})
+
+	t.Run("CheckIdentityBasedEventHubEndpointAndRoute", func(t *testing.T) {
+		if filepath.Base(ctx.TerratestTerraformOptions().TerraformDir) != "complete" {
+			t.Skip("identity-based Event Hub routing is configured only in the complete example")
+		}
+		iothubName := terraform.Output(t, ctx.TerratestTerraformOptions(), "iothub_name")
+		res, err := iothubClientFactory.NewResourceClient().Get(context.Background(), resourceGroupName, iothubName, nil)
+		require.NoError(t, err)
+		require.NotNil(t, res.Properties)
+		require.NotNil(t, res.Properties.Routing)
+		require.NotNil(t, res.Properties.Routing.Endpoints)
+
+		var endpoint *armiothub.RoutingEventHubProperties
+		for _, candidate := range res.Properties.Routing.Endpoints.EventHubs {
+			if candidate != nil && candidate.Name != nil && *candidate.Name == "eventhub1" {
+				endpoint = candidate
+				break
+			}
+		}
+		require.NotNil(t, endpoint, "identity-based Event Hub endpoint eventhub1 was not found")
+		require.NotNil(t, endpoint.AuthenticationType)
+		assert.Equal(t, armiothub.AuthenticationTypeIdentityBased, *endpoint.AuthenticationType)
+		require.NotNil(t, endpoint.EndpointURI)
+		namespaceName := terraform.Output(t, ctx.TerratestTerraformOptions(), "eventhub_namespace_name")
+		assert.Equal(t, "sb://"+namespaceName+".servicebus.windows.net/", *endpoint.EndpointURI)
+		require.NotNil(t, endpoint.EntityPath)
+		assert.Equal(t, "eventhub1", *endpoint.EntityPath)
+
+		var route *armiothub.RouteProperties
+		for _, candidate := range res.Properties.Routing.Routes {
+			if candidate != nil && candidate.Name != nil && *candidate.Name == "eventhub1" {
+				route = candidate
+				break
+			}
+		}
+		require.NotNil(t, route, "route eventhub1 was not found")
+		require.NotNil(t, route.Source)
+		assert.Equal(t, armiothub.RoutingSourceDeviceMessages, *route.Source)
+		require.Len(t, route.EndpointNames, 1)
+		require.NotNil(t, route.EndpointNames[0])
+		assert.Equal(t, "eventhub1", *route.EndpointNames[0])
+		require.NotNil(t, route.IsEnabled)
+		assert.True(t, *route.IsEnabled)
 	})
 
 	dpsClientFactory, err := armdeviceprovisioningservices.NewClientFactory(subscriptionID, credential, &options)

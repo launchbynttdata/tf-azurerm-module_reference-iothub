@@ -52,6 +52,13 @@ variable "class_env" {
   description = "(Required) Environment where resource is going to be deployed. For example. dev, qa, uat"
   default     = "dev"
 }
+
+variable "use_identity_based_eventhub_routing" {
+  description = "Use standalone Event Hub endpoints and routes with the IoT Hub system-assigned identity."
+  type        = bool
+  default     = false
+}
+
 variable "min_tls_version" {
   description = "Minimum TLS version for IoTHub"
   type        = string

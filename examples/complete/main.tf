@@ -37,6 +37,8 @@ module "iothub" {
   iothub_private_endpoint_is_manual_connection                    = var.iothub_private_endpoint_is_manual_connection
   iothub_private_endpoint_subresource_names                       = var.iothub_private_endpoint_subresource_names
   iothub_private_endpoint_request_message                         = var.iothub_private_endpoint_request_message
+  grant_iothub_eventhub_data_sender_role                          = var.use_identity_based_eventhub_routing
+  use_standalone_eventhub_endpoints                               = var.use_identity_based_eventhub_routing
 
   min_tls_version = var.min_tls_version
   eventhubs = {
@@ -49,7 +51,8 @@ module "iothub" {
         send   = true
         manage = false
       }
-      endpoint_type = "AzureIotHub.EventHub"
+      endpoint_type       = "AzureIotHub.EventHub"
+      authentication_type = var.use_identity_based_eventhub_routing ? "identityBased" : "keyBased"
       route = {
         source    = "DeviceMessages"
         condition = "true"
